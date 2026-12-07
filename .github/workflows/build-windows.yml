@@ -1,0 +1,18 @@
+# Opcional: si sube este proyecto a GitHub, cada push genera COLTTECCONT.exe como artefacto.
+name: build-windows
+on: [push, workflow_dispatch]
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests
+      - run: pyinstaller --noconfirm --clean --onefile --windowed --name COLTTECCONT --add-data "coltteccont\data;coltteccont\data" main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: COLTTECCONT-exe
+          path: dist/COLTTECCONT.exe

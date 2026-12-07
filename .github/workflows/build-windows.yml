@@ -1,6 +1,11 @@
-# Opcional: si sube este proyecto a GitHub, cada push genera COLTTECCONT.exe como artefacto.
+# Cada cambio en main compila COLTTECCONT.exe en Windows y lo publica en "Releases".
 name: build-windows
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   exe:
     runs-on: windows-latest
@@ -12,7 +17,23 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q tests
       - run: pyinstaller --noconfirm --clean --onefile --windowed --name COLTTECCONT --add-data "coltteccont\data;coltteccont\data" main.py
+      - name: Probar que el exe arranca (importa todo y se cierra)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\COLTTECCONT.exe -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { Write-Error "El exe se cerró solo (código $($p.ExitCode))"; exit 1 }
+          Stop-Process -Id $p.Id -Force
+          Write-Host "COLTTECCONT.exe sigue abierto tras 12 s: OK"
       - uses: actions/upload-artifact@v4
         with:
           name: COLTTECCONT-exe
           path: dist/COLTTECCONT.exe
+      - name: Publicar en Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v3.1.${{ github.run_number }}"
+          gh release create "$TAG" dist/COLTTECCONT.exe --title "COLTTECCONT $TAG" \
+            --notes "Ejecutable para Windows 10/11 generado automáticamente desde main."

@@ -91,6 +91,6 @@ def exportar(con: sqlite3.Connection, carpeta: str | Path, mes: int) -> list[Pat
     rutas = []
     for libro, lineas in (("050100", lineas_diario(con, mes)), ("050300", lineas_plan_cuentas(con, mes))):
         ruta = carpeta / nombre_archivo(emp["ruc"], emp["ejercicio"], mes, libro, bool(lineas))
-        ruta.write_text("\r\n".join(lineas) + ("\r\n" if lineas else ""), encoding="utf-8")
+        ruta.write_bytes(("\r\n".join(lineas) + ("\r\n" if lineas else "")).encode("utf-8"))  # sin traducir saltos en Windows
         rutas.append(ruta)
     return rutas
